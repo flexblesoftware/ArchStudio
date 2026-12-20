@@ -14,9 +14,9 @@ android {
     defaultConfig {
         applicationId = "com.archstudio.free"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0-phase1"
+        targetSdk = 34
+        versionCode = 2
+        versionName = "1.0.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -31,6 +31,8 @@ android {
                 storePassword = System.getenv("SIGNING_STORE_PASSWORD")
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
@@ -48,8 +50,7 @@ android {
             }
         }
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            isMinifyEnabled = false
         }
     }
 

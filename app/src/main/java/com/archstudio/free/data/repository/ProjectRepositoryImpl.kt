@@ -2,6 +2,11 @@ package com.archstudio.free.data.repository
 
 import com.archstudio.free.data.local.dao.ProjectDao
 import com.archstudio.free.data.local.entity.ProjectEntity
+import com.archstudio.free.domain.model.ApiEndpoint
+import com.archstudio.free.domain.model.ArchEdge
+import com.archstudio.free.domain.model.ArchNode
+import com.archstudio.free.domain.model.DbTable
+import com.archstudio.free.domain.model.KanbanTask
 import com.archstudio.free.domain.model.ProjectBlueprint
 import com.archstudio.free.domain.model.ProjectPriority
 import com.archstudio.free.domain.model.ProjectStatus
@@ -44,37 +49,30 @@ class ProjectRepositoryImpl @Inject constructor(
         projectDao.deleteById(id)
     }
 
-    private fun ProjectEntity.toDomain(): ProjectBlueprint {
-        val decodedPlatforms = runCatching {
-            json.decodeFromString<List<String>>(platformsJson)
-        }.getOrDefault(emptyList())
+    private inline fun <reified T> decodeList(raw: String): List<T> =
+        runCatching { json.decodeFromString<List<T>>(raw) }.getOrDefault(emptyList())
 
-        val decodedStack = runCatching {
-            json.decodeFromString<List<TechStackItem>>(techStackJson)
-        }.getOrDefault(emptyList())
-
-        val parsedStatus = runCatching { ProjectStatus.valueOf(status) }
-            .getOrDefault(ProjectStatus.IDEA)
-
-        val parsedPriority = runCatching { ProjectPriority.valueOf(priority) }
-            .getOrDefault(ProjectPriority.MEDIUM)
-
-        return ProjectBlueprint(
-            id = id,
-            title = title,
-            tagline = tagline,
-            problemStatement = problemStatement,
-            targetAudience = targetAudience,
-            platforms = decodedPlatforms,
-            status = parsedStatus,
-            priority = parsedPriority,
-            techStack = decodedStack,
-            notesMarkdown = notesMarkdown,
-            isPinned = isPinned,
-            createdAt = createdAt,
-            updatedAt = updatedAt
-        )
-    }
+    private fun ProjectEntity.toDomain(): ProjectBlueprint = ProjectBlueprint(
+        id = id,
+        title = title,
+        tagline = tagline,
+        problemStatement = problemStatement,
+        targetAudience = targetAudience,
+        monetizationNotes = monetizationNotes,
+        platforms = decodeList(platformsJson),
+        status = runCatching { ProjectStatus.valueOf(status) }.getOrDefault(ProjectStatus.IDEA),
+        priority = runCatching { ProjectPriority.valueOf(priority) }.getOrDefault(ProjectPriority.MEDIUM),
+        techStack = decodeList(techStackJson),
+        dbTables = decodeList(dbTablesJson),
+        apiEndpoints = decodeList(apiEndpointsJson),
+        canvasNodes = decodeList(canvasNodesJson),
+        canvasEdges = decodeList(canvasEdgesJson),
+        kanbanTasks = decodeList(kanbanTasksJson),
+        notesMarkdown = notesMarkdown,
+        isPinned = isPinned,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
 
     private fun ProjectBlueprint.toEntity(): ProjectEntity = ProjectEntity(
         id = id,
@@ -82,10 +80,16 @@ class ProjectRepositoryImpl @Inject constructor(
         tagline = tagline,
         problemStatement = problemStatement,
         targetAudience = targetAudience,
+        monetizationNotes = monetizationNotes,
         platformsJson = json.encodeToString(platforms),
         status = status.name,
         priority = priority.name,
         techStackJson = json.encodeToString(techStack),
+        dbTablesJson = json.encodeToString(dbTables),
+        apiEndpointsJson = json.encodeToString(apiEndpoints),
+        canvasNodesJson = json.encodeToString(canvasNodes),
+        canvasEdgesJson = json.encodeToString(canvasEdges),
+        kanbanTasksJson = json.encodeToString(kanbanTasks),
         notesMarkdown = notesMarkdown,
         isPinned = isPinned,
         createdAt = createdAt,

@@ -7,7 +7,7 @@ import com.archstudio.free.data.local.entity.ProjectEntity
 
 @Database(
     entities = [ProjectEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class ArchStudioDatabase : RoomDatabase() {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
 data class DashboardUiState(
@@ -28,7 +29,8 @@ data class DashboardUiState(
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
-    private val repository: ProjectRepository
+    private val repository: ProjectRepository,
+    private val json: Json
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -47,7 +49,10 @@ class DashboardViewModel @Inject constructor(
                 project.tagline.lowercase().contains(trimmed) ||
                 project.notesMarkdown.lowercase().contains(trimmed) ||
                 project.platforms.any { it.lowercase().contains(trimmed) } ||
-                project.techStack.any { it.name.lowercase().contains(trimmed) }
+                project.techStack.any { it.name.lowercase().contains(trimmed) } ||
+                project.dbTables.any { it.name.lowercase().contains(trimmed) } ||
+                project.apiEndpoints.any { it.path.lowercase().contains(trimmed) || it.summary.lowercase().contains(trimmed) } ||
+                project.kanbanTasks.any { it.title.lowercase().contains(trimmed) }
             matchesStatus && matchesQuery
         }
 
@@ -107,15 +112,22 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun togglePin(project: ProjectBlueprint) {
+    fun importBlueprintJson(rawJson: String, onResult: (Boolean, String) -> Unit) {
         viewModelScope.launch {
-            repository.togglePin(project.id, !project.isPinned)
+            val parsed = runCatching { json.decodeFromString<ProjectBlueprint>(rawJson) }.getOrNull()
+            if (parsed == null) {
+                onResult(false, "Invalid ArchStudio JSON blueprint")
+            } else {
+                val now = System.currentTimeMillis()
+                repository.insertProject(parsed.copy(id = 0L, createdAt = now, updatedAt = now))
+                onResult(true, "Imported \"${parsed.title}\"")
+            }
         }
     }
 
-    fun deleteProject(projectId: Long) {
+    fun togglePin(project: ProjectBlueprint) {
         viewModelScope.launch {
-            repository.deleteProject(projectId)
+            repository.togglePin(project.id, !project.isPinned)
         }
     }
 }
